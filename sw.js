@@ -1,4 +1,4 @@
-const version='azhou-shell-04';
+const version='azhou-shell-05';
 const root=self.registration.scope;
 const urls=['./','./index.html','./icon.png','./app.webmanifest'].map(p=>new URL(p,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -7,7 +7,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- await caches.delete('azhou-shell-03');
+ await Promise.all(['azhou-shell-03','azhou-shell-04'].map(k=>caches.delete(k)));
  await self.clients.claim()
 })()));
 self.addEventListener('fetch',event=>{
