@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.4dai.cc; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#f6f3ed"><title>阿舟</title>
+<link rel="apple-touch-icon" href="./icon.png"><link rel="icon" href="./icon.png"><link rel="manifest" href="./app.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="阿舟"><meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eeea;color:#133e40;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
+#app{width:min(100%,710px);margin:auto;background:#f8f6ef;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));overflow:hidden}
+header,footer,nav,.row{display:flex;align-items:center;gap:10px}header{padding:8px 19px;justify-content:space-between}header strong{font-size:20px;letter-spacing:2px}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:9px 13px;font-size:14px;line-height:1.5;min-height:42px;border-radius:21px}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){background:#0c4a4b0c}button:focus-visible{outline:2px solid #e48c66}
+.line{border:1px solid #123b4026}button.primary{background:#105452;color:#fff}button.primary:hover:not(:disabled){background:#186461}
+#state{font-size:12px;color:#5b716d;letter-spacing:0;display:flex;align-items:center;gap:6px}#state:before{content:"";height:6px;width:6px;border-radius:50%;background:var(--dot,#c8895a)}
+main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px}#welcome{text-align:center;min-height:100%;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:20px 0}
+#art{width:min(100%,410px);height:clamp(115px,29vh,270px)}h1{font:600 29px/1.4 "Songti SC",SimSun,serif;letter-spacing:2px;margin:24px 0 9px}p,small{font-size:14px;color:#586e69;margin:0 0 18px}small{display:block;font-size:12px;margin:6px 0}
+#log{padding:18px 0}article{margin:0 0 22px;white-space:pre-wrap;overflow-wrap:anywhere}article.user{background:#145451;color:#fff;padding:11px 17px;border-radius:21px 21px 4px 21px;width:fit-content;max-width:87%;margin-left:auto}
+article.assistant:before{content:"阿舟";display:block;font-size:12px;letter-spacing:2px;font-weight:600;color:#527875;margin-bottom:5px}
+#notice{font-size:13px;color:#975035;padding:6px 22px;max-height:100px;overflow:auto}#notice:empty{display:none}
+footer{flex-shrink:0;margin:10px 16px 0;padding:7px 8px 7px 17px;background:#fff;border-radius:27px;box-shadow:0 5px 22px #193c4310;border:1px solid #12413f17}
+#msg{flex:1;min-width:0;border:none;outline:none;padding:6px 0;line-height:1.6;resize:none;max-height:125px;height:38px}
+#go{font-size:22px;height:42px;width:42px;display:grid;place-items:center;padding:0}#go svg{width:21px;height:21px}
+dialog{width:min(94%,448px);max-height:90vh;max-height:90dvh;background:#fffdf8;color:inherit;padding:22px;border:none;border-radius:24px}dialog::backdrop{background:#102f3266;backdrop-filter:blur(5px)}h2{margin:0;font-size:20px}
+dialog .row{justify-content:space-between}label{display:block;font-size:14px;font-weight:600;margin:13px 0 5px}
+input,dialog textarea{width:100%;border:1px solid #183a422e;border-radius:12px;padding:10px 12px;line-height:1.5;font-size:16px;background:white}
+#result{font-size:13px;min-height:20px;display:block;margin-top:5px}#save{width:100%;margin-top:12px}#forget{color:#a24c32}#memfile{font-size:13px;border:none;padding:0}
+[hidden]{display:none!important}@media(min-width:740px){#app{height:96dvh;margin-top:2dvh;border-radius:26px;box-shadow:0 9px 34px #102f3210}}
+#preview{line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:28dvh;padding:12px 14px;background:#f2f1eb;border-radius:12px;font-family:inherit;font-size:14px}
+#config #keep{width:20px;height:20px;accent-color:#155451}#review label{display:flex;gap:8px;align-items:center;font-weight:400;margin:9px 0}input[type=checkbox]{width:19px;height:19px;accent-color:#155451}
+#review p{margin:7px 0}#review small{line-height:1.6}
+#importMemo{display:flex;align-items:center;gap:7px;color:#23665f;margin-top:10px}#importMemo svg{width:17px;height:17px}
+#config.memOnly .connection,#config.memOnly #forget{display:none}
+#config.memOnly #memo{height:19dvh}#err{color:#95462d;font-size:14px;display:block}#fileStatus{color:#24625e}
+</style></head>
+<body><div id="app">
+<header><div class="row"><strong>阿舟</strong><span id="state">待设置</span></div><nav><button id="reset" hidden>新对话</button><button id="settings" class="line">设置</button></nav></header>
+<main id="main"><section id="welcome">
+<svg id="art" viewBox="0 0 360 226" aria-label="江面上的一叶小舟" role="img">
+<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#bad9ce"/><stop offset="1" stop-color="#f8f6ef"/></linearGradient><linearGradient id="haze" x2="0" y2="1"><stop stop-color="#e7cb98" stop-opacity=".44"/><stop offset="1" stop-color="#e7cb98" stop-opacity="0"/></linearGradient></defs>
+<circle cx="198" cy="112" r="101" fill="url(#haze)"/><circle cx="213" cy="75" r="31" fill="#eb8b63"/>
+<path fill="#c9dbd2" d="M10 137Q47 72 75 93T108 95T141 83T173 108T223 100T263 101Q288 63 314 94L354 138Z"/>
+<path fill="#88b5ab" d="M6 139Q29 113 48 114T88 102Q98 92 138 124T204 130T245 113T279 119Q296 74 359 132L354 142H10"/>
+<path d="M0 141Q42 92 77 121T149 141M231 141Q275 128 294 112T358 141" fill="#407979"/>
+<path d="M0 141H360L259 225H100Z" fill="url(#wash)"/>
+<g stroke-linecap="round" fill="none"><path stroke="#fffaee" stroke-width="2" d="M53 151h51m12-4h131m-18 8h60m-87 6h44m-132 15h25m24 14h52m-13 9h11m-24 8h6"/>
+<path stroke="#6d9e96" d="M62 161h68m108 17h29m-119 7h78m-88-4h14m85-33h84"/>
+<path stroke="#1a4a48" stroke-width="1.7" d="M111 59q5-1 10 3 2-6 8-7m9-11q4 0 7 3 2-5 7-6"/></g>
+<path d="M129 164q42 10 101-2l-18 13h-65Z" fill="#123e41"/><path d="M175 164V98q-4 25-36 60Z" fill="#fffdf7"/><path d="M180 103v61l36-5q-24-17-36-56" fill="#e3a261"/><path stroke="#164441" stroke-width="2" d="M178 97v71"/><path fill="#c66142" d="M177 97l-18 4 18 4Z"/>
+</svg>
+<h1>哎，我在呢。</h1><p id="hint">先写下来，确认后才发给 4DAI。</p><div class="row"><button class="line" id="ping">测一下网络</button><button class="primary" id="setup">连接阿舟</button></div>
+<button id="importMemo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3Z M12 10v7m-3-3 3 3 3-3"/></svg><span id="importLabel">导入记忆</span></button>
+<small id="net" role="status"></small><small id="saved" role="status"></small></section><div id="log" aria-live="polite" hidden></div></main>
+<div id="notice" role="status"></div>
+<footer><textarea id="msg" rows="1" maxlength="8000" placeholder="想聊点什么？" aria-label="输入消息"></textarea><button class="primary" id="go" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></footer></div>
+<dialog id="config"><div class="row"><h2 id="configTitle">连接阿舟</h2><button id="close">取消</button></div>
+<div class="connection"><div class="row"><small>api.4dai.cc / responses</small><button id="test" class="line">测试网络</button></div><output id="result"></output>
+<label for="token">4DAI 专用密钥</label><input type="password" id="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="仅在本次运行期间使用">
+<small>用单独的低额度密钥。聊天可能产生费用。关闭后需重新输入。</small>
+<label for="model">模型</label><input id="model" value="gpt-6.3-astra" spellcheck="false" autocapitalize="off">
+</div>
+<label for="memfile">选择记忆文件（.md 或 .txt）</label>
+<input type="file" id="memfile" aria-label="导入记忆文件">
+<small id="fileStatus" role="status"></small>
+<label for="memo">记忆预览</label><textarea id="memo" rows="3" maxlength="6000" placeholder="也可以直接粘贴或写下想让阿舟记住的事"></textarea>
+<small>每条消息单独选择是否附上记忆。文件更新后需重新导入。</small>
+<label style="display:flex;gap:9px;align-items:center"><input id="keep" type="checkbox">记在这台设备上</label>
+<small>仅限个人设备。勾选后，摘要以明文保存在此浏览器，能使用该浏览器或同一网站的脚本可能读到。取消勾选并保存可移除副本。不会保存密钥。</small>
+<output id="err" role="alert"></output><button id="save" class="primary">完成设置</button><button id="forget">断开并清空聊天和本地记忆</button></dialog>
+<dialog id="review"><h2>发给 4DAI 吗？</h2>
+<p>api.4dai.cc / responses</p>
+<small>4DAI 可以读取下方内容和回复，也可能转交上游模型服务。无法保证服务端不留存。密钥会用于验证，预览中已隐藏。</small>
+<label id="withH"><input type="checkbox" id="useH">附上本页最近 6 轮对话</label>
+<label id="withM"><input type="checkbox" id="useM">附上记忆摘要</label>
+<pre id="preview" tabindex="0"></pre><div class="row"><button class="line" id="back" autofocus>留在本地</button><button class="primary" id="approve">发送给 4DAI</button></div></dialog>
+<dialog id="ask"><h2 id="question"></h2><p>清除后无法恢复。</p><div class="row"><button id="cancel">取消</button><button class="primary" id="ok">确认清除</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), endpoint='https://api.4dai.cc/responses';
+let key='',historyList=[],memo='',model=$('model').value,busy=null;
+function status(s,c){$('state').textContent=s;$('state').style.setProperty('--dot',c)}
+function ready(){status(key?'已设置':'待设置','#b5824a');$('hint').textContent=key?'默认只发这一条，发送前可以预览。':'先写下来，确认后才发给 4DAI。';$('setup').textContent=key?'打个招呼':'连接阿舟'}
+const cacheKey='azhou.userMemo.v1';
+let saved=false;
+try{const data=localStorage.getItem(cacheKey);if(data&&data.length<=6000){memo=data;saved=true}}catch{}
+function showMemo(){$('importLabel').textContent=memo?'查看记忆':'导入记忆';$('saved').textContent=memo?(saved?'已从本机载入记忆':'本次已载入记忆')+' · 发送前可选用':''}
+showMemo();
+function settings(only=false){
+ const localOnly=only===true;
+ $('config').classList.toggle('memOnly',localOnly);
+ $('configTitle').textContent=localOnly?$('importLabel').textContent:'连接阿舟';
+ $('save').textContent=localOnly?'完成导入':'完成设置';
+ $('save').disabled=false;$('fileStatus').textContent='';
+ $('keep').checked=saved;
+ $('token').value='';$('token').placeholder=key?'留空沿用本次密钥':'仅在本次运行期间使用';
+ $('model').value=model;$('memo').value=memo;$('memfile').value='';$('result').textContent=$('net').textContent;$('err').textContent='';$('config').showModal()
+}
+$('config').onclose=()=>{$('token').value='';$('memo').value='';$('memfile').value=''};
+$('importMemo').onclick=()=>settings(true);$('settings').onclick=settings;$('close').onclick=()=>$('config').close();
+$('setup').onclick=()=>{if(!key)return settings();if(!$('msg').value.trim())$('msg').value='阿舟，在吗？';$('msg').focus()};
+$('memfile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const current=()=>$('config').open&&$('memfile').files[0]===f;
+ $('save').disabled=true;$('err').textContent='';$('fileStatus').textContent='正在本机读取…';
+ try{
+ if(!/\.(md|txt)$/i.test(f.name)||f.size>30000)throw Error();
+ const a=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).trim();
+ if(!a||a.length>6000||a.includes('\0'))throw Error();
+ if(!current())return;
+ $('memo').value=a;$('fileStatus').textContent='已读取 '+a.length+' 个字符，仅在本机预览。';
+ }catch{if(current()){$('fileStatus').textContent='无法读取，请选 6000 字以内的 UTF-8 文本或直接粘贴。';$('memfile').value='';$('save').disabled=false}}
+ finally{if(current())$('save').disabled=false}
+};
+$('save').onclick=()=>{
+ const only=$('config').classList.contains('memOnly');
+ if(only&&!$('memo').value.trim()){$('err').textContent='请先选择记忆文件或粘贴文字。';return}
+ const k=only?key:($('token').value.trim()||key),m=only?model:$('model').value.trim();
+ if(/[^!-~]/.test(k)||!m||m.length>128||(!k&&!$('memo').value.trim()&&!saved)){$('err').textContent='请检查密钥和模型名。';return}
+ const draft=$('memo').value.trim(), saveLocal=$('keep').checked&&!!draft;
+ try{
+ if(saveLocal)localStorage.setItem(cacheKey,draft);
+ else if(saved)localStorage.removeItem(cacheKey);
+ }catch{$('err').textContent='浏览器未允许存储，请检查站点数据设置或只在本次使用。';return}
+ saved=saveLocal;key=k;memo=draft;model=m;$('config').close();ready();showMemo()
+};
+async function ping(){
+ $('ping').disabled=$('test').disabled=true;
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ const tell=t=>$('result').textContent=$('net').textContent=t;
+ tell('正在测试，不发送密钥或聊天记录…');
+ try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:ctrl.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ const j=await r.json();tell(r.status===401&&j.error?'网络通了，未用密钥。发条消息再验证模型。':'收到 HTTP '+r.status+'，还未验证聊天。')
+ }catch{tell('没收到接口响应。换个网络再试，或检查网页访问限制。')}
+ finally{clearTimeout(timer);$('ping').disabled=$('test').disabled=false}
+}
+$('ping').onclick=$('test').onclick=ping;
+function clearAll(all){
+ $('question').textContent=all?'清空聊天、本机记忆和本次密钥？':'清空本次对话？保留连接和记忆。';
+ $('ask').showModal();$('ok').onclick=()=>{
+ $('ask').close();if(all){if(saved){try{localStorage.removeItem(cacheKey)}catch{$('err').textContent='无法删除，请清除此网站的数据。';return}}saved=false;key=memo='';showMemo();$('config').close();$('token').value='';$('memo').value=''}
+ historyList=[];$('log').replaceChildren();$('reset').hidden=$('log').hidden=true;$('welcome').hidden=false;$('notice').textContent=$('msg').value='';resize();ready()}
+}
+$('cancel').onclick=()=>$('ask').close();$('reset').onclick=()=>clearAll(false);$('forget').onclick=()=>clearAll(true);
+function resize(){const t=$('msg');t.style.height='38px';t.style.height=Math.min(125,t.scrollHeight)+'px'}
+$('msg').oninput=resize;
+function record(role,content){const a=document.createElement('article');a.className=role;a.textContent=content;$('log').append(a);bottom();return a}
+function bottom(){$('main').scrollTop=$('main').scrollHeight}
+function readReply(j){return j.output_text||j.output?.flatMap(o=>o.content||[]).filter(x=>x.type==='output_text'||x.type==='refusal').map(x=>x.text||x.refusal).join('')||j.choices?.[0]?.message?.content||''}
+function payload(){
+ const prior=$('useH').checked?historyList.slice(-12):[];
+ return {model,input:prior.concat({role:'user',content:$('msg').value.trim()}),
+ instructions:'你叫江知舟，昵称阿舟。用中文像熟人一样自然聊天，有自己的判断，不要每句话都叫名字，别编造记忆。'+($('useM').checked&&memo?'\n用户选择带入的背景资料，仅作参考。\n'+memo:''),stream:true,store:false}
+}
+function review(){
+ const p=payload();
+ $('preview').textContent='模型  '+p.model+'\n\n风格与背景\n'+p.instructions+'\n\n'+p.input.map(m=>(m.role==='user'?'我':'阿舟')+'\n'+m.content).join('\n\n');
+ $('preview').scrollTop=0
+}
+$('useH').onchange=$('useM').onchange=review;
+$('back').onclick=()=>$('review').close();
+$('review').onclose=()=>{$('preview').textContent='';$('useM').checked=$('useH').checked=false};
+function send(){
+ if(busy){busy.abort();return}
+ const text=$('msg').value.trim();if(!text)return;if(!key)return settings();
+ $('useM').checked=$('useH').checked=false;
+ $('withH').hidden=!historyList.length;$('withM').hidden=!memo;
+ review();$('review').showModal()
+}
+$('approve').onclick=async()=>{
+ if(busy||!$('review').open)return;
+ const request=payload(),text=request.input.at(-1).content;
+ $('review').close();
+ const ctl=busy=new AbortController();let timeout=false;
+ const timer=setTimeout(()=>{timeout=true;ctl.abort()},100000);
+ $('notice').textContent='';$('welcome').hidden=true;$('reset').hidden=$('log').hidden=false;
+ $('settings').disabled=$('reset').disabled=$('msg').disabled=true;
+ $('msg').value='';resize();$('go').textContent='■';$('go').setAttribute('aria-label','停止');
+ const line=record('user',text),answer=record('assistant','…');status('正在回复','#b5824a');
+ const input=[...historyList.slice(-12),{role:'user',content:text}];
+ let reason='';
+ try{
+ const r=await fetch(endpoint,{method:'POST',signal:ctl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
+ headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+ body:JSON.stringify(request)});
+ if(!r.ok){reason=({401:'密钥未通过验证，请在设置里更换。',402:'请检查 4DAI 余额。',403:'接口拒绝了请求，请检查权限。',429:'请求太频繁或额度不足，请稍后重试。',400:'请检查模型名和接口格式。',404:'请检查接口地址或模型名。'})[r.status]||'服务暂时不可用。';reason+=' ('+r.status+')';throw Error()}
+ let output='';
+ if((r.headers.get('Content-Type')||'').includes('event-stream')){
+ const decoder=new TextDecoder(),reader=r.body.getReader();let buf='',doneOK=false;
+ const event=line=>{
+ if(!line.startsWith('data:'))return;const raw=line.slice(5).trim();if(!raw)return;if(raw==='[DONE]'){doneOK=true;return}
+ const e=JSON.parse(raw);if(['response.failed','response.incomplete','error'].includes(e.type)||e.error){reason='回复中断，请检查模型或额度。';throw Error()}
+ const d=e.type==='response.output_text.delta'||e.type==='response.refusal.delta'?e.delta:e.choices?.[0]?.delta?.content;
+ if(d){output+=d;answer.textContent=output;bottom()}
+ if(e.type==='response.completed'){doneOK=true;output=readReply(e.response||{})||output}
+ };
+ while(!doneOK){const {done,value}=await reader.read();buf+=decoder.decode(value,{stream:!done});const lines=buf.split('\n');buf=lines.pop();lines.forEach(event);if(done){event(buf);break}}
+ if(!doneOK){reason='网络中断，未收到完整回复。';throw Error()}reader.cancel().catch(()=>{})
+ }else output=readReply(await r.json());
+ if(typeof output!=='string'||!output.trim()){reason='没有收到可显示的文字，请检查模型。';throw Error()}
+ answer.textContent=output;historyList=input.concat({role:'assistant',content:output});status('已连接','#168268');bottom()
+ }catch{
+ line.remove();answer.remove();$('msg').value=text;resize();
+ if(!historyList.length){$('welcome').hidden=false;$('reset').hidden=$('log').hidden=true}
+ $('notice').textContent=timeout?'等了太久，消息已放回输入框。':ctl.signal.aborted?'已停止。':reason||'连接失败，请检查网络或接口设置。';status('待重试','#c16c48')
+ }finally{clearTimeout(timer);busy=null;$('settings').disabled=$('reset').disabled=$('msg').disabled=false;$('go').textContent='↑';$('go').setAttribute('aria-label','发送')}
+}
+$('go').onclick=send;$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
